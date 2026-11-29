@@ -40,4 +40,35 @@ export const bookingService = {
   async getMyBookings(userId: number) {
     return bookingRepository.findByAttendee(userId);
   },
+
+  async cancelBooking(bookingId: number, userId: number) {
+    // 1. Existence (404) and ownership (403) checks
+    const found = await bookingRepository.findById(bookingId);
+    if (!found) throw new AppError(404, "Booking not found");
+    if (found.attendee_id !== userId) {
+      throw new AppError(403, "Forbidden: you can only cancel your own bookings");
+    }
+
+    return withTransaction(async (client) => {
+      // Lock event first, then booking (same order as booking/delete flows)
+      const event = await eventRepository.findByIdForUpdate(found.event_id, client);
+      const booking = await bookingRepository.findByIdForUpdate(bookingId, client);
+      if (!event || !booking) throw new AppError(404, "Booking not found");
+
+      // 2. Already cancelled
+      if (booking.status === "cancelled") {
+        throw new AppError(409, "Booking is already cancelled");
+      }
+
+      // 3. Event already started
+      if (new Date(event.date).getTime() <= Date.now()) {
+        throw new AppError(400, "Cannot cancel a booking after the event has started");
+      }
+
+      // 4. Cancel and give the seats back
+      const cancelled = await bookingRepository.markCancelled(booking.id, client);
+      await bookingRepository.adjustAvailableSeats(event.id, booking.tickets_booked, client);
+      return cancelled;
+    });
+  },
 };

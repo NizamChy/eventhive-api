@@ -52,6 +52,32 @@ export const bookingRepository = {
     ]);
   },
 
+  async findById(id: number, db: Queryable = pool): Promise<BookingRow | null> {
+    const { rows } = await db.query<BookingRow>(
+      `SELECT ${BOOKING_COLUMNS} FROM bookings WHERE id = $1`,
+      [id],
+    );
+    return rows[0] ?? null;
+  },
+
+  async findByIdForUpdate(id: number, db: Queryable): Promise<BookingRow | null> {
+    const { rows } = await db.query<BookingRow>(
+      `SELECT ${BOOKING_COLUMNS} FROM bookings WHERE id = $1 FOR UPDATE`,
+      [id],
+    );
+    return rows[0] ?? null;
+  },
+
+  async markCancelled(id: number, db: Queryable): Promise<BookingRow> {
+    const { rows } = await db.query<BookingRow>(
+      `UPDATE bookings SET status = 'cancelled'
+       WHERE id = $1
+       RETURNING ${BOOKING_COLUMNS}`,
+      [id],
+    );
+    return rows[0];
+  },
+
   async findByAttendee(attendeeId: number) {
     const { rows } = await pool.query<BookingWithEventRow>(
       `SELECT b.id, b.tickets_booked, b.total_price, b.status, b.created_at,

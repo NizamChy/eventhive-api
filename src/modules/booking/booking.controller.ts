@@ -15,4 +15,10 @@ export const bookingController = {
     const bookings = await bookingService.getMyBookings(user.id);
     sendResponse(res, 200, "Bookings retrieved successfully", bookings);
   },
+
+  async cancel(req: Request, res: Response) {
+    const user = getAuthUser(req);
+    const booking = await bookingService.cancelBooking(Number(req.params.id), user.id);
+    sendResponse(res, 200, "Booking cancelled successfully", booking);
+  },
 };
