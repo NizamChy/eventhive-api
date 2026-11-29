@@ -1,3 +1,4 @@
+/// <reference path="../types/express.d.ts" />
 import type { Request, RequestHandler } from "express";
 import { AppError } from "../utils/AppError";
 import { verifyToken, type JwtUserPayload, type UserRole } from "../utils/jwt";

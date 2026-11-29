@@ -10,7 +10,7 @@
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
     "sourceMap": false,
-    "types": ["node"]
+    "types": ["*"]
   },
   "include": ["src/**/*.ts"],
   "exclude": ["node_modules", "dist"]
