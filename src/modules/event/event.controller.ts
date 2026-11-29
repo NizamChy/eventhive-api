@@ -20,4 +20,16 @@ export const eventController = {
     const event = await eventService.getEventById(Number(req.params.id));
     sendResponse(res, 200, "Event retrieved successfully", event);
   },
+
+  async update(req: Request, res: Response) {
+    const user = getAuthUser(req);
+    const event = await eventService.updateEvent(Number(req.params.id), user.id, req.body);
+    sendResponse(res, 200, "Event updated successfully", event);
+  },
+
+  async remove(req: Request, res: Response) {
+    const user = getAuthUser(req);
+    await eventService.deleteEvent(Number(req.params.id), user.id);
+    sendResponse(res, 200, "Event deleted successfully", null);
+  },
 };

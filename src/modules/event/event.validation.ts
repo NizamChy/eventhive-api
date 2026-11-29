@@ -40,8 +40,16 @@ export const createEventSchema = z.object({
   price: priceField,
 });
 
+export const updateEventSchema = createEventSchema
+  .partial()
+  .refine((data) => Object.values(data).some((value) => value !== undefined), {
+    message:
+      "At least one field is required: title, description, category, date, location, total_seats, price",
+  });
+
 export const listEventsQuerySchema = z.object({
   search: z.string({ error: "search must be a single string" }).trim().max(200).optional(),
 });
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;

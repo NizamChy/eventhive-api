@@ -19,6 +19,19 @@ export interface EventRow {
 export const EVENT_COLUMNS = `id, title, description, category, date, location,
   total_seats, available_seats, price, organizer_id, created_at, updated_at`;
 
+const UPDATABLE_COLUMNS = [
+  "title",
+  "description",
+  "category",
+  "date",
+  "location",
+  "total_seats",
+  "available_seats",
+  "price",
+] as const;
+
+type UpdatableColumn = (typeof UPDATABLE_COLUMNS)[number];
+
 /** Escape LIKE wildcards (% and _) so user input is matched literally. */
 const escapeLike = (value: string) => value.replace(/[\\%_]/g, (ch) => "\\" + ch);
 
@@ -83,6 +96,56 @@ export const eventRepository = {
       [id],
     );
     return rows[0] ?? null;
+  },
+
+  /** Total tickets held by confirmed bookings of an event. */
+  async countSoldTickets(eventId: number, db: Queryable = pool): Promise<number> {
+    const { rows } = await db.query<{ sold: number }>(
+      `SELECT COALESCE(SUM(tickets_booked), 0)::int AS sold
+       FROM bookings
+       WHERE event_id = $1 AND status = 'confirmed'`,
+      [eventId],
+    );
+    return rows[0].sold;
+  },
+
+  async hasConfirmedBookings(eventId: number, db: Queryable = pool): Promise<boolean> {
+    const { rows } = await db.query<{ exists: boolean }>(
+      `SELECT EXISTS (
+         SELECT 1 FROM bookings WHERE event_id = $1 AND status = 'confirmed'
+       ) AS exists`,
+      [eventId],
+    );
+    return rows[0].exists;
+  },
+
+  /**
+   * Updates only the given columns. Column names come from a fixed
+   * whitelist (never from user input) and every value is a $n parameter.
+   */
+  async update(id: number, fields: Partial<Record<UpdatableColumn, unknown>>, db: Queryable = pool) {
+    const setClauses: string[] = [];
+    const values: unknown[] = [];
+
+    for (const column of UPDATABLE_COLUMNS) {
+      if (fields[column] !== undefined) {
+        values.push(fields[column]);
+        setClauses.push(`${column} = $${values.length}`);
+      }
+    }
+
+    values.push(id);
+    const { rows } = await db.query<EventRow>(
+      `UPDATE events SET ${setClauses.join(", ")}
+       WHERE id = $${values.length}
+       RETURNING ${EVENT_COLUMNS}`,
+      values,
+    );
+    return rows[0] ?? null;
+  },
+
+  async delete(id: number, db: Queryable = pool): Promise<void> {
+    await db.query(`DELETE FROM events WHERE id = $1`, [id]);
   },
 
   async findOrganizer(
