@@ -4,7 +4,7 @@ A modular REST API for community events and ticket booking. Organizers publish e
 
 - **Live API:** https://eventhive-api-nizamchy.vercel.app
 - **Base URL:** `https://eventhive-api-nizamchy.vercel.app/api/v1`
-- **Interview video:** _add link here_
+- **Interview video:** https://drive.google.com/file/d/1uMk7flQFxpdjHywy_1znsbfHGwieT0zd/view?usp=sharing
 
 ---
 
